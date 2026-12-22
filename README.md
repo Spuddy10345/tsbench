@@ -278,7 +278,7 @@ in. `tsbench schedule install --dry-run` prints the agent without writing it.
 
 ### Raycast
 
-`integrations/raycast/` has three [Script Commands](https://github.com/raycast/script-commands).
+`integrations/raycast/` has four [Script Commands](https://github.com/raycast/script-commands).
 In Raycast: *Settings > Extensions > Script Commands > Add Directories*, and
 choose that folder.
 
@@ -287,9 +287,63 @@ choose that folder.
 | tsbench: apply best exit node | silent | `tsbench apply`: switch to the best remembered node now |
 | tsbench: quick re-test | silent | starts `tsbench --quick --apply` in the background and returns at once |
 | tsbench: show best exit nodes | compact | `tsbench status --oneline`: top group, current node, age of the last full run |
+| tsbench: run in tmux | silent | runs a check in a tmux window you can watch (see below) |
 
 Raycast starts scripts with a minimal `PATH`; each script sets its own and finds
 `tsbench` on it. If yours lives elsewhere set `TSBENCH_BIN` to its full path.
+
+#### Run in tmux
+
+*tsbench: run in tmux* (`integrations/raycast/tsbench-tmux.sh`) asks for a check,
+whether to switch node, and optionally extra flags, then opens a tmux window
+running it:
+
+| Check | Runs |
+|---|---|
+| Watch (default) | Dedicated pane (`tsbench-watch`): full check daily (24 h) and quick checks every 3 h in between |
+| Watch with LibreSpeed | Same dedicated pane, using LibreSpeed for the daily full check (no Ookla licence) |
+| Quick check | `tsbench --quick` |
+| Full check | `tsbench` (Ookla; needs its licence accepted, see above) |
+| Full check with LibreSpeed | `tsbench --tester librespeed` (no Ookla licence) |
+| Refresh remembered nodes | `tsbench --quick --remembered 3` |
+| Latency screen only | `tsbench --screen-only` |
+| Dry run / Status | `tsbench --dry-run` / `tsbench status` (never switches) |
+
+*Switch node* adds `--apply` (switch if clearly better, the default),
+`--apply-best` (stay on the winner) or nothing — in `watch` mode it applies to
+both the daily full checks and the 3-hourly quick checks. *Extra flags* are
+split on spaces, for example `--cities London --reps 2`.
+
+The window opens in the tmux session you are looking at; with nobody attached it
+goes in a detached session called `tsbench` (`tmux attach -t tsbench`). One-shot
+checks stay open when the run ends, showing the exit code, until you press Enter.
+`watch` keeps a single dedicated `tsbench-watch` pane running continuously (it
+reads `last_full_run` from history so restarts do not repeat a recent full run,
+and will not open a duplicate pane if one is already running). Press Enter during
+the wait to run a check early, or Ctrl-C to stop. Tune the cadence with
+`TSBENCH_FULL_EVERY` (default `86400` s) and `TSBENCH_QUICK_EVERY` (default
+`10800` s). Set `TSBENCH_TMUX_SESSION` to always use one session. The script
+also works from a shell: `integrations/raycast/tsbench-tmux.sh full never "--max-nodes 5"`.
+
+#### At login
+
+```sh
+integrations/macos/tsbench-tmux-at-login.sh install --accept-ookla-license  # dedicated watch pane: daily full + 3h quick, applying changes
+integrations/macos/tsbench-tmux-at-login.sh install watch-librespeed        # same, using LibreSpeed for the daily full check
+integrations/macos/tsbench-tmux-at-login.sh status
+integrations/macos/tsbench-tmux-at-login.sh uninstall
+```
+
+This writes a second launchd user agent
+(`io.github.spuddy10345.tsbench.tmux-login`) that starts a dedicated
+`tsbench-watch` pane in the detached `tsbench` tmux session each time you log in
+(`tmux attach -t tsbench`). By default it runs a full check daily and quick
+checks every 3 hours, applying changes (`if-better`). It waits up to three
+minutes for Tailscale to come up first. A user agent starts at login, not at
+power-on; with automatic login those are the same moment. Unlike `tsbench schedule`,
+this **does** change exit node at login (unless you choose `never`), which is
+the point. `install` does not start a run itself; add `--now` to load it at once.
+Re-run `install` if you move this checkout or tsbench.
 
 ### Linux
 

@@ -6,6 +6,16 @@ All notable changes are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Raycast *tsbench: run in tmux*: pick watch (dedicated `tsbench-watch` pane
+  running a full check daily and quick checks every 3 hours), watch (LibreSpeed),
+  quick, full, full (LibreSpeed), refresh, screen, dry run or status, a switch
+  policy and extra flags; one-shot runs stay open afterwards until Enter.
+- `integrations/macos/tsbench-tmux-at-login.sh`: a launchd user agent that opens
+  a dedicated tmux watch pane (daily full + 3h quick, applying changes) at each
+  login, after waiting for Tailscale.
+
 ## [2.0.0] - unreleased
 
 A rewrite of the 1.0 single-file script into a tested, stdlib-only package.
